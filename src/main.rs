@@ -1,16 +1,13 @@
+pub mod color;
+pub mod point3;
+pub mod vec3;
+
+use color::{Color, write_color};
 use std::io::{self, BufWriter, Write};
 
 const IMAGE_WIDTH: usize = 256;
 const IMAGE_HEIGHT: usize = 256;
 const MAX_COLOR_VALUE: u16 = 255;
-
-
-fn color_to_rgb(r: f64, g: f64, b: f64) -> (u16, u16, u16) {
-    let scale = 255.999;
-
-    ((scale * r) as u16, (scale * g) as u16, (scale * b) as u16)
-}
-
 
 fn render_ppm<W, L>(output: &mut W, log: &mut L, width: usize, height: usize) -> io::Result<()>
 where
@@ -28,10 +25,9 @@ where
         for x in 0..width {
             let r: f64 = x as f64 / (width - 1) as f64;
             let g = y as f64 / (height - 1) as f64;
-            let b = 0.0;
+            let pixel_color = Color::new(r, g, 0.0);
 
-            let (ir, ig, ib) = color_to_rgb(r, g, b);
-            writeln!(output, "{ir} {ig} {ib}")?;
+            write_color(output, pixel_color)?;
         }
     }
 
