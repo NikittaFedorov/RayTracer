@@ -25,6 +25,16 @@ impl Interval {
     pub fn surrounds(self, value: f64) -> bool {
         self.min < value && value < self.max
     }
+
+    pub fn clamp(self, value: f64) -> f64 {
+        if value < self.min {
+            self.min
+        } else if self.max < value {
+            self.max
+        } else {
+            value
+        }
+    }
 }
 
 impl Default for Interval {

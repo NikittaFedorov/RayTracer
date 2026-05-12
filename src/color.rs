@@ -1,3 +1,4 @@
+use crate::interval::Interval;
 use crate::vec3::Vec3;
 use std::io::{self, Write};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign};
@@ -89,9 +90,10 @@ where
     let g = pixel_color.green();
     let b = pixel_color.blue();
 
-    let rbyte = (255.999 * r) as u16;
-    let gbyte = (255.999 * g) as u16;
-    let bbyte = (255.999 * b) as u16;
+    let intensity = Interval::new(0.0, 0.999);
+    let rbyte = (256.0 * intensity.clamp(r)) as u16;
+    let gbyte = (256.0 * intensity.clamp(g)) as u16;
+    let bbyte = (256.0 * intensity.clamp(b)) as u16;
 
     writeln!(output, "{rbyte} {gbyte} {bbyte}")
 }

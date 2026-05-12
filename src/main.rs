@@ -26,6 +26,7 @@ fn main() -> io::Result<()> {
     let mut camera = Camera::new();
     camera.aspect_ratio = ASPECT_RATIO;
     camera.image_width = IMAGE_WIDTH;
+    camera.samples_per_pixel = 500;
 
     let stdout = io::stdout();
     let mut output = BufWriter::new(stdout.lock());
