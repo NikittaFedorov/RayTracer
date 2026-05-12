@@ -1,6 +1,7 @@
 pub mod color;
 pub mod hittable;
 pub mod hittable_list;
+pub mod interval;
 pub mod point3;
 pub mod ray;
 pub mod rtweekend;
@@ -10,6 +11,7 @@ pub mod vec3;
 use color::{Color, write_color};
 use hittable::Hittable;
 use hittable_list::HittableList;
+use interval::Interval;
 use point3::Point3;
 use ray::Ray;
 use rtweekend::INFINITY;
@@ -22,7 +24,7 @@ const IMAGE_WIDTH: usize = 400;
 const MAX_COLOR_VALUE: u16 = 255;
 
 fn ray_color(ray: Ray, world: &impl Hittable) -> Color {
-    if let Some(hit_record) = world.hit(ray, 0.0, INFINITY) {
+    if let Some(hit_record) = world.hit(ray, Interval::new(0.0, INFINITY)) {
         return 0.5
             * Color::new(
                 hit_record.normal.x() + 1.0,
