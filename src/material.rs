@@ -2,10 +2,11 @@ use crate::color::Color;
 use crate::hittable::HitRecord;
 use crate::ray::Ray;
 use crate::rtweekend::Random;
+use crate::vec3::random_unit_vector;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScatterRecord {
-    pub attenuation: Color,
+    pub color_multiplier: Color,
     pub scattered: Ray,
 }
 
@@ -17,5 +18,36 @@ pub trait Material {
         _random: &mut Random,
     ) -> Option<ScatterRecord> {
         None
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lambertian {
+    reflectance: Color,
+}
+
+impl Lambertian {
+    pub const fn new(reflectance: Color) -> Self {
+        Self { reflectance }
+    }
+}
+
+impl Material for Lambertian {
+    fn scatter(
+        &self,
+        _ray_in: Ray,
+        hit_record: &HitRecord,
+        random: &mut Random,
+    ) -> Option<ScatterRecord> {
+        let mut scatter_direction = hit_record.normal + random_unit_vector(random);
+
+        if scatter_direction.near_zero() {
+            scatter_direction = hit_record.normal;
+        }
+
+        Some(ScatterRecord {
+            color_multiplier: self.reflectance,
+            scattered: Ray::new(hit_record.point, scatter_direction),
+        })
     }
 }

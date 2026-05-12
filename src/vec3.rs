@@ -34,6 +34,12 @@ impl Vec3 {
         self.length_squared().sqrt()
     }
 
+    pub fn near_zero(self) -> bool {
+        let threshold = 1e-8;
+
+        self.e[0].abs() < threshold && self.e[1].abs() < threshold && self.e[2].abs() < threshold
+    }
+
     pub fn random(random: &mut Random) -> Self {
         Self::new(random.double(), random.double(), random.double())
     }
