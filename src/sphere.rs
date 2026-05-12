@@ -41,12 +41,8 @@ impl Hittable for Sphere {
         }
 
         let point = ray.at(root);
-        let normal = (point - self.center) / self.radius;
+        let outward_normal = (point - self.center) / self.radius;
 
-        Some(HitRecord {
-            point,
-            normal,
-            t: root,
-        })
+        Some(HitRecord::new(ray, point, outward_normal, root))
     }
 }
