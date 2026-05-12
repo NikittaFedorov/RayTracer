@@ -1,39 +1,30 @@
 pub mod color;
+pub mod hittable;
 pub mod point3;
 pub mod ray;
+pub mod sphere;
 pub mod vec3;
 
 use color::{Color, write_color};
+use hittable::Hittable;
 use point3::Point3;
 use ray::Ray;
+use sphere::Sphere;
 use std::io::{self, BufWriter, Write};
-use vec3::{Vec3, dot, unit_vector};
+use vec3::{Vec3, unit_vector};
 
 const ASPECT_RATIO: f64 = 16.0 / 9.0;
 const IMAGE_WIDTH: usize = 400;
 const MAX_COLOR_VALUE: u16 = 255;
 
-fn hit_sphere(center: Point3, radius: f64, ray: Ray) -> f64 {
-    let oc = center - ray.origin();
-    let a = ray.direction().length_squared();
-    let h = dot(ray.direction(), oc);
-    let c = oc.length_squared() - radius * radius;
-    let discriminant = h * h - a * c;
-
-    if discriminant < 0.0 {
-        -1.0
-    } else {
-        (h - discriminant.sqrt()) / a
-    }
-}
-
-fn ray_color(ray: Ray) -> Color {
-    let sphere_center = Point3::new(0.0, 0.0, -1.0);
-    let t = hit_sphere(sphere_center, 0.5, ray);
-
-    if t > 0.0 {
-        let normal = unit_vector(ray.at(t) - sphere_center);
-        return 0.5 * Color::new(normal.x() + 1.0, normal.y() + 1.0, normal.z() + 1.0);
+fn ray_color(ray: Ray, world: &impl Hittable) -> Color {
+    if let Some(hit_record) = world.hit(ray, 0.0, f64::INFINITY) {
+        return 0.5
+            * Color::new(
+                hit_record.normal.x() + 1.0,
+                hit_record.normal.y() + 1.0,
+                hit_record.normal.z() + 1.0,
+            );
     }
 
     let unit_direction = unit_vector(ray.direction());
@@ -66,6 +57,8 @@ where
         camera_center - Vec3::new(0.0, 0.0, focal_length) - viewport_u / 2.0 - viewport_v / 2.0;
     let pixel00_loc = viewport_upper_left + 0.5 * (pixel_delta_u + pixel_delta_v);
 
+    let world = Sphere::new(Point3::new(0.0, 0.0, -1.0), 0.5);
+
     for y in 0..height {
         write!(log, "\rScanlines remaining: {} ", height - y)?;
         log.flush()?;
@@ -75,7 +68,7 @@ where
             let ray_direction = pixel_center - camera_center;
             let ray = Ray::new(camera_center, ray_direction);
 
-            write_color(output, ray_color(ray))?;
+            write_color(output, ray_color(ray, &world))?;
         }
     }
 
