@@ -2,7 +2,7 @@ use crate::color::Color;
 use crate::hittable::HitRecord;
 use crate::ray::Ray;
 use crate::rtweekend::Random;
-use crate::vec3::{random_unit_vector, reflect};
+use crate::vec3::{dot, random_unit_vector, reflect, unit_vector};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScatterRecord {
@@ -55,11 +55,15 @@ impl Material for Lambertian {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Metal {
     reflectance: Color,
+    fuzz: f64,
 }
 
 impl Metal {
-    pub const fn new(reflectance: Color) -> Self {
-        Self { reflectance }
+    pub fn new(reflectance: Color, fuzz: f64) -> Self {
+        Self {
+            reflectance,
+            fuzz: fuzz.min(1.0),
+        }
     }
 }
 
@@ -68,13 +72,19 @@ impl Material for Metal {
         &self,
         ray_in: Ray,
         hit_record: &HitRecord,
-        _random: &mut Random,
+        random: &mut Random,
     ) -> Option<ScatterRecord> {
-        let reflected = reflect(ray_in.direction(), hit_record.normal);
+        let reflected = unit_vector(reflect(ray_in.direction(), hit_record.normal))
+            + self.fuzz * random_unit_vector(random);
+        let scattered = Ray::new(hit_record.point, reflected);
 
-        Some(ScatterRecord {
-            color_multiplier: self.reflectance,
-            scattered: Ray::new(hit_record.point, reflected),
-        })
+        if dot(scattered.direction(), hit_record.normal) > 0.0 {
+            Some(ScatterRecord {
+                color_multiplier: self.reflectance,
+                scattered,
+            })
+        } else {
+            None
+        }
     }
 }
