@@ -13,7 +13,7 @@ pub mod vec3;
 use camera::Camera;
 use color::Color;
 use hittable_list::HittableList;
-use material::Lambertian;
+use material::{Lambertian, Metal};
 use point3::Point3;
 use sphere::Sphere;
 use std::io::{self, BufWriter};
@@ -23,19 +23,31 @@ const ASPECT_RATIO: f64 = 16.0 / 9.0;
 const IMAGE_WIDTH: usize = 400;
 
 fn main() -> io::Result<()> {
-    let material_ground = Rc::new(Lambertian::new(Color::new(0.3, 0.3, 0.3)));
-    let material_center = Rc::new(Lambertian::new(Color::new(0.5, 0.5, 0.5)));
+    let material_ground = Rc::new(Lambertian::new(Color::new(0.8, 0.8, 0.0)));
+    let material_center = Rc::new(Lambertian::new(Color::new(0.1, 0.2, 0.5)));
+    let material_left = Rc::new(Metal::new(Color::new(0.8, 0.8, 0.8)));
+    let material_right = Rc::new(Metal::new(Color::new(0.8, 0.6, 0.2)));
 
     let mut world = HittableList::new();
-    world.add(Sphere::new(
-        Point3::new(0.0, 0.0, -1.0),
-        0.5,
-        material_center,
-    ));
     world.add(Sphere::new(
         Point3::new(0.0, -100.5, -1.0),
         100.0,
         material_ground,
+    ));
+    world.add(Sphere::new(
+        Point3::new(0.0, 0.0, -1.2),
+        0.5,
+        material_center,
+    ));
+    world.add(Sphere::new(
+        Point3::new(-1.0, 0.0, -1.0),
+        0.5,
+        material_left,
+    ));
+    world.add(Sphere::new(
+        Point3::new(1.0, 0.0, -1.0),
+        0.5,
+        material_right,
     ));
 
     let mut camera = Camera::new();

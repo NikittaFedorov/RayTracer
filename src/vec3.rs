@@ -207,3 +207,7 @@ pub fn random_on_hemisphere(normal: Vec3, random: &mut Random) -> Vec3 {
         -on_unit_sphere
     }
 }
+
+pub fn reflect(vector: Vec3, normal: Vec3) -> Vec3 {
+    vector - 2.0 * dot(vector, normal) * normal
+}
