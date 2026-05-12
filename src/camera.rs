@@ -125,7 +125,7 @@ impl Camera {
             return Color::default();
         }
 
-        if let Some(hit_record) = world.hit(ray, Interval::new(0.0, INFINITY)) {
+        if let Some(hit_record) = world.hit(ray, Interval::new(0.001, INFINITY)) {
             let direction = random_on_hemisphere(hit_record.normal, &mut self.random);
             return 0.5 * self.ray_color(Ray::new(hit_record.point, direction), world, depth - 1);
         }
