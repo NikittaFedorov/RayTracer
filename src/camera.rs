@@ -4,7 +4,7 @@ use crate::interval::Interval;
 use crate::point3::Point3;
 use crate::ray::Ray;
 use crate::rtweekend::{INFINITY, Random};
-use crate::vec3::{Vec3, unit_vector};
+use crate::vec3::{Vec3, random_on_hemisphere, unit_vector};
 use std::io::{self, Write};
 
 const MAX_COLOR_VALUE: u16 = 255;
@@ -14,6 +14,7 @@ pub struct Camera {
     pub aspect_ratio: f64,
     pub image_width: usize,
     pub samples_per_pixel: usize,
+    pub max_depth: usize,
     image_height: usize,
     pixel_samples_scale: f64,
     center: Point3,
@@ -29,6 +30,7 @@ impl Default for Camera {
             aspect_ratio: 1.0,
             image_width: 100,
             samples_per_pixel: 10,
+            max_depth: 50,
             image_height: 100,
             pixel_samples_scale: 0.1,
             center: Point3::default(),
@@ -70,7 +72,7 @@ impl Camera {
 
                 for _ in 0..self.samples_per_pixel {
                     let ray = self.get_ray(x, y);
-                    pixel_color += self.ray_color(ray, world);
+                    pixel_color += self.ray_color(ray, world, self.max_depth);
                 }
 
                 write_color(output, self.pixel_samples_scale * pixel_color)?;
@@ -118,14 +120,14 @@ impl Camera {
         Vec3::new(self.random.double() - 0.5, self.random.double() - 0.5, 0.0)
     }
 
-    fn ray_color(&self, ray: Ray, world: &impl Hittable) -> Color {
+    fn ray_color(&mut self, ray: Ray, world: &impl Hittable, depth: usize) -> Color {
+        if depth == 0 {
+            return Color::default();
+        }
+
         if let Some(hit_record) = world.hit(ray, Interval::new(0.0, INFINITY)) {
-            return 0.5
-                * Color::new(
-                    hit_record.normal.x() + 1.0,
-                    hit_record.normal.y() + 1.0,
-                    hit_record.normal.z() + 1.0,
-                );
+            let direction = random_on_hemisphere(hit_record.normal, &mut self.random);
+            return 0.5 * self.ray_color(Ray::new(hit_record.point, direction), world, depth - 1);
         }
 
         let unit_direction = unit_vector(ray.direction());

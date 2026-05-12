@@ -1,3 +1,4 @@
+use crate::rtweekend::Random;
 use std::fmt;
 use std::ops::{
     Add, AddAssign, Div, DivAssign, Index, IndexMut, Mul, MulAssign, Neg, Sub, SubAssign,
@@ -31,6 +32,18 @@ impl Vec3 {
 
     pub fn length(self) -> f64 {
         self.length_squared().sqrt()
+    }
+
+    pub fn random(random: &mut Random) -> Self {
+        Self::new(random.double(), random.double(), random.double())
+    }
+
+    pub fn random_range(random: &mut Random, min: f64, max: f64) -> Self {
+        Self::new(
+            random.range_double(min, max),
+            random.range_double(min, max),
+            random.range_double(min, max),
+        )
     }
 }
 
@@ -166,4 +179,25 @@ pub fn cross(u: Vec3, v: Vec3) -> Vec3 {
 
 pub fn unit_vector(v: Vec3) -> Vec3 {
     v / v.length()
+}
+
+pub fn random_unit_vector(random: &mut Random) -> Vec3 {
+    loop {
+        let point = Vec3::random_range(random, -1.0, 1.0);
+        let length_squared = point.length_squared();
+
+        if 1e-160 < length_squared && length_squared <= 1.0 {
+            return point / length_squared.sqrt();
+        }
+    }
+}
+
+pub fn random_on_hemisphere(normal: Vec3, random: &mut Random) -> Vec3 {
+    let on_unit_sphere = random_unit_vector(random);
+
+    if dot(on_unit_sphere, normal) > 0.0 {
+        on_unit_sphere
+    } else {
+        -on_unit_sphere
+    }
 }
