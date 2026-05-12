@@ -4,7 +4,7 @@ use crate::interval::Interval;
 use crate::point3::Point3;
 use crate::ray::Ray;
 use crate::rtweekend::{INFINITY, Random};
-use crate::vec3::{Vec3, random_on_hemisphere, unit_vector};
+use crate::vec3::{Vec3, random_unit_vector, unit_vector};
 use std::io::{self, Write};
 
 const MAX_COLOR_VALUE: u16 = 255;
@@ -126,7 +126,7 @@ impl Camera {
         }
 
         if let Some(hit_record) = world.hit(ray, Interval::new(0.001, INFINITY)) {
-            let direction = random_on_hemisphere(hit_record.normal, &mut self.random);
+            let direction = hit_record.normal + random_unit_vector(&mut self.random);
             return 0.5 * self.ray_color(Ray::new(hit_record.point, direction), world, depth - 1);
         }
 

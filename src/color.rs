@@ -86,9 +86,9 @@ pub fn write_color<W>(output: &mut W, pixel_color: Color) -> io::Result<()>
 where
     W: Write,
 {
-    let r = pixel_color.red();
-    let g = pixel_color.green();
-    let b = pixel_color.blue();
+    let r = linear_to_gamma(pixel_color.red());
+    let g = linear_to_gamma(pixel_color.green());
+    let b = linear_to_gamma(pixel_color.blue());
 
     let intensity = Interval::new(0.0, 0.999);
     let rbyte = (256.0 * intensity.clamp(r)) as u16;
@@ -96,4 +96,12 @@ where
     let bbyte = (256.0 * intensity.clamp(b)) as u16;
 
     writeln!(output, "{rbyte} {gbyte} {bbyte}")
+}
+
+fn linear_to_gamma(linear_component: f64) -> f64 {
+    if linear_component > 0.0 {
+        linear_component.sqrt()
+    } else {
+        0.0
+    }
 }
