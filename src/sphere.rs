@@ -4,17 +4,17 @@ use crate::material::Material;
 use crate::point3::Point3;
 use crate::ray::Ray;
 use crate::vec3::dot;
-use std::rc::Rc;
+use std::sync::Arc;
 
 #[derive(Clone)]
 pub struct Sphere {
     center: Point3,
     radius: f64,
-    material: Rc<dyn Material>,
+    material: Arc<dyn Material>,
 }
 
 impl Sphere {
-    pub fn new(center: Point3, radius: f64, material: Rc<dyn Material>) -> Self {
+    pub fn new(center: Point3, radius: f64, material: Arc<dyn Material>) -> Self {
         Self {
             center,
             radius: radius.max(0.0),
@@ -52,7 +52,7 @@ impl Hittable for Sphere {
             ray,
             point,
             outward_normal,
-            Rc::clone(&self.material),
+            Arc::clone(&self.material),
             root,
         ))
     }

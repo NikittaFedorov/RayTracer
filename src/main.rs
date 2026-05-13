@@ -15,18 +15,17 @@ use color::Color;
 use hittable_list::HittableList;
 use material::{Lambertian, Metal};
 use point3::Point3;
+use rtweekend::{IMAGE_ASPECT_RATIO, IMAGE_WIDTH, MAX_RAY_DEPTH, SAMPLES_PER_PIXEL};
 use sphere::Sphere;
-use std::io::{self, BufWriter};
-use std::rc::Rc;
-
-const ASPECT_RATIO: f64 = 16.0 / 9.0;
-const IMAGE_WIDTH: usize = 400;
+use std::io::{self, BufWriter, Write};
+use std::sync::Arc;
+use std::time::Instant;
 
 fn main() -> io::Result<()> {
-    let material_ground = Rc::new(Lambertian::new(Color::new(0.8, 0.8, 0.0)));
-    let material_center = Rc::new(Lambertian::new(Color::new(0.1, 0.2, 0.5)));
-    let material_left = Rc::new(Metal::new(Color::new(0.8, 0.8, 0.8), 0.3));
-    let material_right = Rc::new(Metal::new(Color::new(0.8, 0.6, 0.2), 0.4));
+    let material_ground = Arc::new(Lambertian::new(Color::new(0.8, 0.8, 0.0)));
+    let material_center = Arc::new(Lambertian::new(Color::new(0.1, 0.2, 0.5)));
+    let material_left = Arc::new(Metal::new(Color::new(0.8, 0.8, 0.8), 0.3));
+    let material_right = Arc::new(Metal::new(Color::new(0.8, 0.6, 0.2), 0.4));
 
     let mut world = HittableList::new();
     world.add(Sphere::new(
@@ -51,10 +50,10 @@ fn main() -> io::Result<()> {
     ));
 
     let mut camera = Camera::new();
-    camera.aspect_ratio = ASPECT_RATIO;
+    camera.aspect_ratio = IMAGE_ASPECT_RATIO;
     camera.image_width = IMAGE_WIDTH;
-    camera.samples_per_pixel = 500;
-    camera.max_depth = 50;
+    camera.samples_per_pixel = SAMPLES_PER_PIXEL;
+    camera.max_depth = MAX_RAY_DEPTH;
 
     let stdout = io::stdout();
     let mut output = BufWriter::new(stdout.lock());
@@ -62,5 +61,7 @@ fn main() -> io::Result<()> {
     let stderr = io::stderr();
     let mut log = stderr.lock();
 
-    camera.render(&world, &mut output, &mut log)
+    let render_started_at: Instant = Instant::now();
+    camera.render(&world, &mut output, &mut log)?;
+    writeln!(log, "Render time: {:.2?}", render_started_at.elapsed())
 }

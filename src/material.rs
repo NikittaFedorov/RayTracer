@@ -10,7 +10,7 @@ pub struct ScatterRecord {
     pub scattered: Ray,
 }
 
-pub trait Material {
+pub trait Material: Send + Sync {
     fn scatter(
         &self,
         _ray_in: Ray,
