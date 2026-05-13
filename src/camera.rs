@@ -84,6 +84,8 @@ impl Camera {
         W: Write,
         L: Write,
     {
+        let mut random = self.random;
+
         for y in 0..self.image_height {
             write!(log, "\rScanlines remaining: {} ", self.image_height - y)?;
             log.flush()?;
@@ -92,13 +94,15 @@ impl Camera {
                 let mut pixel_color = Color::default();
 
                 for _ in 0..self.samples_per_pixel {
-                    let ray = self.get_ray_single_threaded(x, y);
-                    pixel_color += self.ray_color_single_threaded(ray, world, self.max_depth);
+                    let ray: Ray = self.get_ray(x, y, &mut random);
+                    pixel_color += self.ray_color(ray, world, self.max_depth, &mut random);
                 }
 
                 write_color(output, self.pixel_samples_scale * pixel_color)?;
             }
         }
+
+        self.random = random;
 
         Ok(())
     }
@@ -193,16 +197,6 @@ impl Camera {
         Ok(scanline)
     }
 
-    fn get_ray_single_threaded(&mut self, x: usize, y: usize) -> Ray {
-        let offset: Vec3 = self.sample_square_single_threaded();
-        let pixel_sample = self.pixel00_loc
-            + (x as f64 + offset.x()) * self.pixel_delta_u
-            + (y as f64 + offset.y()) * self.pixel_delta_v;
-        let ray_direction = pixel_sample - self.center;
-
-        Ray::new(self.center, ray_direction)
-    }
-
     fn get_ray(&self, x: usize, y: usize, random: &mut Random) -> Ray {
         let offset: Vec3 = self.sample_square(random);
         let pixel_sample = self.pixel00_loc
@@ -213,41 +207,8 @@ impl Camera {
         Ray::new(self.center, ray_direction)
     }
 
-    fn sample_square_single_threaded(&mut self) -> Vec3 {
-        Vec3::new(self.random.double() - 0.5, self.random.double() - 0.5, 0.0)
-    }
-
     fn sample_square(&self, random: &mut Random) -> Vec3 {
         Vec3::new(random.double() - 0.5, random.double() - 0.5, 0.0)
-    }
-
-    fn ray_color_single_threaded(
-        &mut self,
-        ray: Ray,
-        world: &impl Hittable,
-        depth: usize,
-    ) -> Color {
-        if depth == 0 {
-            return Color::default();
-        }
-
-        if let Some(hit_record) = world.hit(ray, Interval::new(0.001, INFINITY)) {
-            if let Some(scatter_record) =
-                hit_record
-                    .material
-                    .scatter(ray, &hit_record, &mut self.random)
-            {
-                return scatter_record.color_multiplier
-                    * self.ray_color_single_threaded(scatter_record.scattered, world, depth - 1);
-            }
-
-            return Color::default();
-        }
-
-        let unit_direction = unit_vector(ray.direction());
-        let a = 0.5 * (unit_direction.y() + 1.0);
-
-        (1.0 - a) * Color::new(1.0, 1.0, 1.0) + a * Color::new(0.5, 0.7, 1.0)
     }
 
     fn ray_color(
@@ -262,10 +223,7 @@ impl Camera {
         }
 
         if let Some(hit_record) = world.hit(ray, Interval::new(0.001, INFINITY)) {
-            if let Some(scatter_record) =
-                hit_record
-                .material
-                .scatter(ray, &hit_record, random) {
+            if let Some(scatter_record) = hit_record.material.scatter(ray, &hit_record, random) {
                 return scatter_record.color_multiplier
                     * self.ray_color(scatter_record.scattered, world, depth - 1, random);
             }
